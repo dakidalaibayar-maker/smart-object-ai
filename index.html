@@ -55,11 +55,19 @@ async function scan(id){
  }catch(e){if(id===run)hint.textContent='Танилт түр саатлаа. '+e.message}
  if(id===run)timer=setTimeout(()=>scan(id),Math.max(100,2000-Date.now()+start))
 }
+const scriptId=location.hash.slice(1)
+const endpoint='https://script.google.com/macros/s/'+scriptId+'/exec'
+if(!scriptId)msg.textContent='Бүртгүүлэхийн тулд QR кодыг уншуулна уу.'
 async function save(i,score){
+ if(!/^[A-Za-z0-9_-]{20,}$/.test(scriptId))return
+
  busy=true;msg.textContent='Бүртгэж байна…'
  try{
- const r=await fetch('https://smart-object-ai-dalai-26.deepcod257.chatgpt.site/save',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({i,score})})
- if(!r.ok||!(await r.json()).saved)throw Error()
+ const dt=new Date(Date.now()+8*3600000).toISOString()
+ const payload={date:dt.slice(0,10),time:dt.slice(11,19),category:labels[i],confidence:score,status:'Танигдсан'}
+ const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),credentials:'omit',redirect:'follow',referrerPolicy:'no-referrer'})
+ const result=(await r.text()).trim().toUpperCase()
+ if(!r.ok||!['SUCCESS','OK'].includes(result))throw Error()
  last[i]=Date.now();$('#count').textContent=(++n)+' бүртгэл';msg.textContent='✓ '+labels[i]+' · '+score+'% бүртгэгдлээ'
  }catch{last[i]=Date.now()-20000;msg.textContent='Хадгалалт баталгаажаагүй. Холболтоо шалгана уу.'}finally{busy=false}
 }
